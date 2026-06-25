@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UPyTIT en línea — Boceto de plataforma</title>
+<style>
+  :root{
+    --green:#0E3B33; --green-2:#12544a; --teal:#138a66; --teal-soft:#e4f3ed;
+    --bg:#eef2f0; --card:#ffffff; --ink:#1f2a28; --muted:#6b7a76; --line:#e2e8e6;
+    --amber:#c9821a; --amber-soft:#fcf2e1; --red:#c0392b; --red-soft:#fbe9e7; --ok:#1d9e75; --ok-soft:#e6f5ee;
+    --sans:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box} html,body{margin:0;padding:0}
+  body{font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:14px}
+  .ribbon{background:var(--green);color:#bfe9da;text-align:center;font-size:12px;padding:5px;letter-spacing:.03em}
+  .app{display:flex;min-height:100vh}
+  /* Sidebar */
+  .side{width:236px;background:var(--green);color:#dcebe6;flex-shrink:0;display:flex;flex-direction:column;padding:18px 0}
+  .brand{display:flex;align-items:center;gap:10px;padding:0 18px 18px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:10px}
+  .logo{width:38px;height:38px;border-radius:9px;background:#fff;color:var(--green);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+  .brand b{font-size:15px;color:#fff;display:block;line-height:1.1}
+  .brand span{font-size:11px;color:#9fc7bb}
+  .nav{display:flex;flex-direction:column;gap:2px;padding:6px 10px}
+  .nav button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:none;border:none;color:#cfe3dc;
+    padding:10px 12px;border-radius:9px;cursor:pointer;font-size:13.5px;font-family:inherit;transition:.15s}
+  .nav button:hover{background:rgba(255,255,255,.07)}
+  .nav button.active{background:var(--teal);color:#fff;font-weight:600}
+  .nav svg{width:18px;height:18px;flex-shrink:0}
+  .side .foot{margin-top:auto;padding:14px 18px 0;font-size:11px;color:#8fb6aa;border-top:1px solid rgba(255,255,255,.08)}
+  /* Main */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+  .topbar{background:var(--card);border-bottom:1px solid var(--line);padding:14px 26px;display:flex;align-items:center;justify-content:space-between}
+  .topbar h1{font-size:18px;margin:0;font-weight:600}
+  .topbar .who{display:flex;align-items:center;gap:10px}
+  .avatar{width:36px;height:36px;border-radius:50%;background:var(--teal-soft);color:var(--teal);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+  .who small{display:block;color:var(--muted);font-size:11.5px}
+  .content{padding:24px 26px;max-width:1000px}
+  section.page{display:none} section.page.active{display:block}
+  /* Cards & bits */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:18px 20px;margin-bottom:18px}
+  .card h2{font-size:15px;margin:0 0 4px;font-weight:600}
+  .card .sub{color:var(--muted);font-size:12.5px;margin:0 0 14px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:18px}
+  @media(max-width:760px){.grid4{grid-template-columns:1fr 1fr}}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:15px 16px}
+  .stat .v{font-size:26px;font-weight:700;line-height:1}
+  .stat .k{color:var(--muted);font-size:12px;margin-top:5px}
+  .stat.alert .v{color:var(--red)} .stat.warn .v{color:var(--amber)} .stat.ok .v{color:var(--ok)}
+  .banner{display:flex;gap:14px;align-items:flex-start;background:var(--amber-soft);border:1px solid #f0d9ad;border-radius:13px;padding:16px 18px;margin-bottom:18px}
+  .banner .ic{width:34px;height:34px;border-radius:9px;background:var(--amber);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:800}
+  .banner b{color:#7a4e08} .banner p{margin:3px 0 0;font-size:13px;color:#6b521f}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:2px solid var(--line)}
+  td{padding:10px;border-bottom:1px solid var(--line)}
+  tr.fail td{background:var(--red-soft)}
+  .pill{font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;display:inline-block}
+  .pill.red{background:var(--red-soft);color:var(--red)} .pill.amber{background:var(--amber-soft);color:var(--amber)}
+  .pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.gray{background:#eceeed;color:var(--muted)}
+  .btn{font-family:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--teal);background:var(--teal);color:#fff;border-radius:8px;padding:7px 13px;cursor:pointer;transition:.15s}
+  .btn:hover{background:#0f7355}
+  .btn.ghost{background:#fff;color:var(--teal)}
+  .btn:disabled{background:#cdd6d2;border-color:#cdd6d2;color:#fff;cursor:default}
+  /* schedule */
+  .sched{width:100%;border-collapse:collapse;font-size:12px}
+  .sched th,.sched td{border:1px solid var(--line);padding:7px;text-align:center}
+  .sched th{background:var(--green);color:#fff;font-size:11px;text-transform:none;letter-spacing:0}
+  .sched .h{background:#f4f7f6;color:var(--muted);font-weight:600;white-space:nowrap}
+  .slot{border-radius:6px;padding:5px 4px;font-weight:600;font-size:11px;color:#0e3b33}
+  .s1{background:#d8efe6}.s2{background:#e4e9f7}.s3{background:#f7ead8}.s4{background:#f3dede}.s5{background:#e9e2f5}.s6{background:#dcefe9}.s7{background:#f7f3d8}
+  /* stars */
+  .evalrow{border:1px solid var(--line);border-radius:11px;padding:14px 16px;margin-bottom:12px}
+  .evalrow .name{font-weight:600;font-size:13.5px;margin-bottom:2px}
+  .evalrow .mat{color:var(--muted);font-size:12px;margin-bottom:10px}
+  .qrow{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:12.5px;gap:10px}
+  .stars{display:inline-flex;gap:3px}
+  .star{cursor:pointer;font-size:19px;color:#cfd8d4;line-height:1;user-select:none}
+  .star.on{color:#e8b425}
+  textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px;font-family:inherit;font-size:13px;resize:vertical;margin-top:8px}
+  .req{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px;color:#33433f}
+  .req .dot{width:7px;height:7px;border-radius:50%;background:var(--teal);flex-shrink:0}
+  .note{font-size:12px;color:var(--muted);background:#f4f7f6;border-left:3px solid var(--teal);padding:10px 12px;border-radius:0 8px 8px 0;margin-top:6px}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--green);color:#fff;
+    padding:12px 20px;border-radius:10px;font-size:13.5px;opacity:0;transition:.3s;pointer-events:none;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="ribbon">Boceto / prototipo · Propuesta de mejora — Teoría General de Sistemas · datos de ejemplo</div>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <div class="logo">U</div>
+      <div><b>UPyTIT en línea</b><span>Plataforma del estudiante</span></div>
+    </div>
+    <nav class="nav" id="nav">
+      <button class="active" data-t="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Inicio</button>
+      <button data-t="horarios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Horarios</button>
+      <button data-t="calif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h14v18l-7-4-7 4z"/></svg>Calificaciones</button>
+      <button data-t="tramites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg>Trámites</button>
+      <button data-t="alerta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>Alerta temprana</button>
+      <button data-t="eval"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l2.7 5.5 6 .9-4.3 4.2 1 6L12 17l-5.4 2.6 1-6L3.3 9.4l6-.9z"/></svg>Evaluación docente</button>
+    </nav>
+    <div class="foot">Propuesta del equipo de TGS<br>UPyTIT · 2026</div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <h1 id="ptitle">Inicio</h1>
+      <div class="who">
+        <div style="text-align:right"><b style="font-size:13px">Cristian A. López N.</b><small>Ing. Industrial · 3er cuatrimestre</small></div>
+        <div class="avatar">CL</div>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- INICIO -->
+      <section class="page active" id="inicio">
+        <div class="banner">
+          <div class="ic">!</div>
+          <div>
+            <b>Alerta de seguimiento académico</b>
+            <p>Detectamos que vas bajo en <b>2 materias</b> (Química Aplicada y Procesos de Manufactura). Se te asignó al <b>Mtro. Ricardo Toledo</b> para apoyarte. Tienes una tutoría agendada el <b>jueves 26 de junio, 11:00 a.m.</b></p>
+          </div>
+        </div>
+        <div class="grid4">
+          <div class="stat warn"><div class="v">7.2</div><div class="k">Promedio general</div></div>
+          <div class="stat alert"><div class="v">2</div><div class="k">Materias en riesgo</div></div>
+          <div class="stat"><div class="v">1</div><div class="k">Trámite en proceso</div></div>
+          <div class="stat ok"><div class="v">Lun 7:00</div><div class="k">Próxima clase: Cálculo</div></div>
+        </div>
+        <div class="card">
+          <h2>Avisos</h2>
+          <p class="sub">Todo en un solo lugar, ya no solo por WhatsApp.</p>
+          <table>
+            <tr><td style="width:90px"><span class="pill amber">Académico</span></td><td>La reinscripción cuatrimestral abre del <b>10 al 14 de agosto</b>.</td><td style="text-align:right;color:var(--muted)">Hoy</td></tr>
+            <tr><td><span class="pill gray">General</span></td><td>Suspensión de clases el viernes por reunión académica.</td><td style="text-align:right;color:var(--muted)">Ayer</td></tr>
+            <tr><td><span class="pill ok">Becas</span></td><td>Renovación de beca académica disponible en Trámites.</td><td style="text-align:right;color:var(--muted)">2 días</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- HORARIOS -->
+      <section class="page" id="horarios">
+        <div class="card">
+          <h2>Horario semanal</h2>
+          <p class="sub">Ingeniería Industrial · 3er cuatrimestre · turno matutino</p>
+          <table class="sched">
+            <tr><th>Hora</th><th>Lunes</th><th>Martes</th><th>Miércoles</th><th>Jueves</th><th>Viernes</th></tr>
+            <tr><td class="h">7:00–9:00</td><td><div class="slot s1">Cálculo Dif.</div></td><td><div class="slot s2">Física Gral.</div></td><td><div class="slot s1">Cálculo Dif.</div></td><td><div class="slot s2">Física Gral.</div></td><td><div class="slot s3">Programación</div></td></tr>
+            <tr><td class="h">9:00–11:00</td><td><div class="slot s4">Química Apl.</div></td><td><div class="slot s3">Programación</div></td><td><div class="slot s4">Química Apl.</div></td><td><div class="slot s5">Inglés III</div></td><td><div class="slot s6">Manufactura</div></td></tr>
+            <tr><td class="h">11:00–13:00</td><td><div class="slot s6">Manufactura</div></td><td><div class="slot s7">Cultura Emp.</div></td><td><div class="slot s5">Inglés III</div></td><td><div class="slot s7">Cultura Emp.</div></td><td><div class="slot s2">Física Gral.</div></td></tr>
+            <tr><td class="h">13:00–14:00</td><td colspan="5" style="color:var(--muted)">Asesorías y tutorías</td></tr>
+          </table>
+        </div>
+      </section>
+
+      <!-- CALIFICACIONES -->
+      <section class="page" id="calif">
+        <div class="card">
+          <h2>Calificaciones — 3er cuatrimestre</h2>
+          <p class="sub">Las materias en rojo están por debajo de 7 y activan el seguimiento de tutorías.</p>
+          <table id="califTable"></table>
+          <div class="note" style="margin-top:14px">Promedio general: <b id="prom">—</b> · Materias reprobando: <b style="color:var(--red)" id="nrep">—</b></div>
+        </div>
+      </section>
+
+      <!-- TRÁMITES -->
+      <section class="page" id="tramites">
+        <div class="card">
+          <h2>Trámites en línea</h2>
+          <p class="sub">Solicita y da seguimiento sin filas ni demoras en Control Escolar.</p>
+          <table>
+            <tr><th>Trámite</th><th>Estado</th><th></th></tr>
+            <tr><td>Constancia de estudios</td><td><span class="pill ok">Disponible</span></td><td style="text-align:right"><button class="btn" onclick="toast('Solicitud de constancia enviada')">Solicitar</button></td></tr>
+            <tr><td>Credencial estudiantil</td><td><span class="pill amber">En proceso</span></td><td style="text-align:right"><button class="btn ghost" onclick="toast('Tu credencial está en elaboración')">Ver estado</button></td></tr>
+            <tr><td>Solicitud de beca académica</td><td><span class="pill ok">Disponible</span></td><td style="text-align:right"><button class="btn" onclick="toast('Solicitud de beca enviada')">Solicitar</button></td></tr>
+            <tr><td>Kardex</td><td><span class="pill ok">Disponible</span></td><td style="text-align:right"><button class="btn" onclick="toast('Kardex descargado')">Descargar</button></td></tr>
+            <tr><td>Reinscripción cuatrimestral</td><td><span class="pill gray">Abre 10 ago</span></td><td style="text-align:right"><button class="btn" disabled>Solicitar</button></td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <h2>Requisitos de inscripción</h2>
+          <p class="sub">Documentos oficiales que pide la universidad.</p>
+          <div class="req"><span class="dot"></span>Formato de inscripción UPyTIT (digital)</div>
+          <div class="req"><span class="dot"></span>Acta de nacimiento (original y copia)</div>
+          <div class="req"><span class="dot"></span>CURP actualizado (original y copia)</div>
+          <div class="req"><span class="dot"></span>Certificado de bachillerato o constancia de calificaciones</div>
+          <div class="req"><span class="dot"></span>Copia de INE del tutor (si el aspirante es menor de edad)</div>
+          <div class="req"><span class="dot"></span>Comprobante de domicilio (copia)</div>
+          <div class="req"><span class="dot"></span>Certificado médico (de institución pública)</div>
+        </div>
+      </section>
+
+      <!-- ALERTA TEMPRANA -->
+      <section class="page" id="alerta">
+        <div class="card">
+          <h2>Sistema de alerta temprana · panel de tutorías</h2>
+          <p class="sub">Vista de coordinación. El sistema marca automáticamente a los alumnos con calificación menor a 7 en una o más materias y propone asignarles un tutor.</p>
+          <div class="note">Cómo funciona: al detectar reprobación, se asigna un docente que platica con el alumno para entender su situación (académica, económica o personal) y le ofrece tutorías. El objetivo es <b>reducir las bajas y la deserción</b>.</div>
+          <table id="riskTable" style="margin-top:14px"></table>
+        </div>
+      </section>
+
+      <!-- EVALUACIÓN DOCENTE -->
+      <section class="page" id="eval">
+        <div class="card">
+          <h2>Evaluación docente</h2>
+          <p class="sub">Tu opinión es anónima y ayuda a mejorar la calidad académica. Califica de 1 a 5 estrellas.</p>
+          <div id="evalList"></div>
+          <textarea id="evalComment" rows="3" placeholder="Comentario general (opcional)…"></textarea>
+          <div style="margin-top:12px;text-align:right"><button class="btn" onclick="enviarEval()">Enviar evaluación</button></div>
+          <div class="note" style="margin-top:14px">Cierra el ciclo de retroalimentación: hoy no existe evaluación docente, y esto permite que el sistema se autocorrija.</div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  var nav=document.getElementById('nav'), titles={inicio:'Inicio',horarios:'Horarios',calif:'Calificaciones',tramites:'Trámites',alerta:'Alerta temprana y tutorías',eval:'Evaluación docente'};
+  nav.addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b)return;
+    nav.querySelectorAll('button').forEach(function(x){x.classList.remove('active');}); b.classList.add('active');
+    var t=b.dataset.t;
+    document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+    document.getElementById(t).classList.add('active');
+    document.getElementById('ptitle').textContent=titles[t];
+    window.scrollTo(0,0);
+  });
+
+  var calif=[['Cálculo Diferencial',9.0],['Física General',6.7],['Programación',8.5],['Química Aplicada',5.0],['Inglés III',7.8],['Procesos de Manufactura',4.5],['Cultura Empresarial',9.2]];
+  var ct=document.getElementById('califTable'); var sum=0,rep=0;
+  ct.innerHTML='<tr><th>Materia</th><th>Calificación</th><th>Estado</th></tr>';
+  calif.forEach(function(m){
+    sum+=m[1]; var fail=m[1]<7; if(fail)rep++;
+    ct.innerHTML+='<tr class="'+(fail?'fail':'')+'"><td>'+m[0]+'</td><td><b>'+m[1].toFixed(1)+'</b></td><td>'+
+      (fail?'<span class="pill red">Reprobando</span>':'<span class="pill ok">Aprobada</span>')+'</td></tr>';
+  });
+  document.getElementById('prom').textContent=(sum/calif.length).toFixed(1);
+  document.getElementById('nrep').textContent=rep;
+
+  var risk=[
+    ['Cristian A. López N.','Ing. Industrial','Química Aplicada (5.0), Procesos de Manufactura (4.5)','Alto'],
+    ['José L. Santiago M.','Agricultura','Edafología (5.5), Botánica (6.2)','Alto'],
+    ['María F. Jiménez R.','Lic. Administración','Contabilidad (6.0)','Medio'],
+    ['Ana K. Ramírez V.','Ing. Industrial','Física General (6.5)','Medio'],
+    ['Diego H. Morales C.','Agricultura','Riego y Drenaje (4.8)','Alto']
+  ];
+  var tutores=['Mtro. Ricardo Toledo','Mtra. Laura Pineda','Mtro. Andrés Cruz'];
+  var rt=document.getElementById('riskTable');
+  rt.innerHTML='<tr><th>Estudiante</th><th>Carrera</th><th>Materias en riesgo</th><th>Riesgo</th><th>Acción</th></tr>';
+  risk.forEach(function(r,i){
+    var pill=r[3]==='Alto'?'red':'amber';
+    rt.innerHTML+='<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td>'+r[2]+'</td><td><span class="pill '+pill+'">'+r[3]+'</span></td>'+
+      '<td id="act'+i+'"><button class="btn" onclick="asignar('+i+')">Asignar tutor</button></td></tr>';
+  });
+  window.asignar=function(i){
+    var tutor=tutores[i%tutores.length];
+    document.getElementById('act'+i).innerHTML='<span class="pill ok">Tutoría agendada</span><div style="font-size:11px;color:var(--muted);margin-top:3px">con '+tutor+'</div>';
+    toast('Tutor asignado: '+tutor);
+  };
+
+  var docentes=[['Mtro. Ricardo Toledo','Química Aplicada'],['Mtra. Laura Pineda','Cálculo Diferencial'],['Mtro. Andrés Cruz','Procesos de Manufactura']];
+  var preguntas=['Dominio del tema','Claridad al explicar','Puntualidad','Disponibilidad fuera de clase'];
+  var el=document.getElementById('evalList');
+  docentes.forEach(function(d,di){
+    var h='<div class="evalrow"><div class="name">'+d[0]+'</div><div class="mat">'+d[1]+'</div>';
+    preguntas.forEach(function(q,qi){
+      h+='<div class="qrow"><span>'+q+'</span><span class="stars" data-d="'+di+'" data-q="'+qi+'">';
+      for(var s=1;s<=5;s++) h+='<span class="star" data-v="'+s+'">★</span>';
+      h+='</span></div>';
+    });
+    el.innerHTML+=h+'</div>';
+  });
+  el.addEventListener('click',function(e){
+    var st=e.target.closest('.star'); if(!st)return;
+    var box=st.parentNode, v=+st.dataset.v;
+    box.querySelectorAll('.star').forEach(function(x,idx){ x.classList.toggle('on', idx<v); });
+    box.dataset.val=v;
+  });
+  window.enviarEval=function(){
+    var total=document.querySelectorAll('.stars').length, done=document.querySelectorAll('.stars[data-val]').length;
+    if(done<total){ toast('Califica todas las preguntas antes de enviar'); return; }
+    document.getElementById('eval').querySelector('.card').innerHTML=
+      '<h2>¡Gracias por tu evaluación!</h2><p class="sub">Tu respuesta es anónima.</p>'+
+      '<div class="note">Estas evaluaciones se promedian por docente y se entregan a la Dirección Académica cada cuatrimestre. Así el sistema obtiene retroalimentación y puede mejorar la calidad de las clases.</div>';
+    toast('Evaluación enviada de forma anónima');
+  };
+
+  var tt=document.getElementById('toast'),tmr;
+  window.toast=function(m){ tt.textContent=m; tt.classList.add('show'); clearTimeout(tmr); tmr=setTimeout(function(){tt.classList.remove('show');},2600); };
+})();
+</script>
+</body>
+</html>
